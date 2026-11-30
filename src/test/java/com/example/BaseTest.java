@@ -1,4 +1,3 @@
-
 package com.example;
 
 import com.example.utilities.Log;
@@ -14,7 +13,7 @@ import java.time.Duration;
 
 public class BaseTest {
 
-    private static ThreadLocal<WebDriver> driver =
+    private static final ThreadLocal<WebDriver> driver =
             new ThreadLocal<>();
 
     @BeforeMethod
@@ -26,51 +25,87 @@ public class BaseTest {
         try {
 
             ChromeOptions options = new ChromeOptions();
-
-            // Display Chrome browser on screen
             options.addArguments("--start-maximized");
 
             WebDriver browser = new ChromeDriver(options);
 
             driver.set(browser);
 
-            getDriver().manage().timeouts()
+            browser.manage().timeouts()
                     .implicitlyWait(Duration.ofSeconds(10));
 
-            getDriver().get("https://www.saucedemo.com/");
+            browser.get("https://www.saucedemo.com/");
 
             Log.info("Website Opened Successfully");
 
         } catch (Exception e) {
 
             Log.error("Browser Setup Failed: " + e.getMessage());
-            throw e;
+
+            WebDriver browser = driver.get();
+
+            if (browser != null) {
+                try {
+                    browser.quit();
+                    Log.info("Partially initialized browser closed");
+                } catch (Exception cleanupError) {
+                    Log.error("Setup cleanup failed: "
+                            + cleanupError.getMessage());
+                } finally {
+                    driver.remove();
+                }
+            }
+
+            throw new RuntimeException("Browser setup failed", e);
         }
     }
 
-    @AfterMethod
+    @AfterMethod(alwaysRun = true)
     public void tearDown() {
 
-        if (getDriver() != null) {
+        WebDriver browser = driver.get();
 
-            try {
-                // Keep browser open for 5 seconds for demo
-                Thread.sleep(5000);
+        try {
 
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            if (browser != null) {
+
+                Log.info("Starting browser cleanup");
+
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    Log.warn("Browser wait interrupted");
+                }
+
+                browser.quit();
+
+                Log.info("Browser Closed Successfully - Thread: "
+                        + Thread.currentThread().getId());
             }
 
-            getDriver().quit();
+        } catch (Exception e) {
 
-            Log.info("Browser Closed Successfully - Thread: "
-                    + Thread.currentThread().getId());
+            Log.error("Browser cleanup failed: " + e.getMessage());
+
+        } finally {
 
             driver.remove();
+
+            Log.info("WebDriver ThreadLocal removed");
         }
     }
 
     public WebDriver getDriver() {
-        return driver.get();
+
+        WebDriver browser = driver.get();
+
+        if (browser == null) {
+            throw new IllegalStateException(
+                    "WebDriver is not initialized. Check browser setup."
+            );
+        }
+
+        return browser;
     }
 }
