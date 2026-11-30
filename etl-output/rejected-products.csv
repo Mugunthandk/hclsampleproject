@@ -1,0 +1,4 @@
+ProductID,ProductName,Price,Stock,Reason
+"104","Monitor","-500","5","Price must be positive"
+"105","","3000","8","Product name is empty"
+"106","Headphones","1800","-2","Stock cannot be negative"
