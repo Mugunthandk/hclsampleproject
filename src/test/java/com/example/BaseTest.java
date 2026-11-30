@@ -26,9 +26,9 @@ public class BaseTest {
         try {
 
             ChromeOptions options = new ChromeOptions();
-            options.addArguments("--headless=new");
-            options.addArguments("--disable-gpu");
-            options.addArguments("--window-size=1920,1080");
+
+            // Display Chrome browser on screen
+            options.addArguments("--start-maximized");
 
             WebDriver browser = new ChromeDriver(options);
 
@@ -52,6 +52,14 @@ public class BaseTest {
     public void tearDown() {
 
         if (getDriver() != null) {
+
+            try {
+                // Keep browser open for 5 seconds for demo
+                Thread.sleep(5000);
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
 
             getDriver().quit();
 
