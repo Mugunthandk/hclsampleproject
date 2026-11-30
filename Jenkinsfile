@@ -22,6 +22,18 @@ pipeline {
             }
         }
 
+        stage('Run ETL Pipeline') {
+            steps {
+                echo 'Executing Excel to H2 ETL Pipeline'
+
+                bat '''
+                    mvn org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath "-Dmdep.outputFile=target\\dependency-classpath.txt" -DincludeScope=runtime
+
+                    for /f "usebackq delims=" %%i in ("target\\dependency-classpath.txt") do java -cp "target\\classes;%%i" com.example.etl.ProductETLVerification
+                '''
+            }
+        }
+
         stage('Run Tests') {
             steps {
                 echo 'Running Automation Tests'
