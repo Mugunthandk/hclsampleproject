@@ -50,7 +50,28 @@ pipeline {
 
         stage('Run JMeter Performance Test') {
             steps {
-                echo 'JMeter configuration pending for college PC'
+                bat '''
+                    if not exist "jmeter\\results" mkdir "jmeter\\results"
+
+                    if exist "jmeter\\results\\jenkins-html-report" rmdir /s /q "jmeter\\results\\jenkins-html-report"
+
+                    if exist "jmeter\\results\\jenkins-run.jtl" del /q "jmeter\\results\\jenkins-run.jtl"
+
+                    "C:\\Users\\CSE LAB 2\\Downloads\\apache-jmeter-5.6.3\\apache-jmeter-5.6.3\\bin\\jmeter.bat" -n -t "jmeter\\ECommerce Load Test.jmx" -l "jmeter\\results\\jenkins-run.jtl" -e -o "jmeter\\results\\jenkins-html-report"
+                '''
+            }
+        }
+
+        stage('Publish JMeter Report') {
+            steps {
+                publishHTML(target: [
+                    reportDir: 'jmeter/results/jenkins-html-report',
+                    reportFiles: 'index.html',
+                    reportName: 'JMeter HTML Report',
+                    keepAll: true,
+                    alwaysLinkToLastBuild: true,
+                    allowMissing: false
+                ])
             }
         }
     }
